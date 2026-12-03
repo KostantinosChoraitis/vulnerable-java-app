@@ -18,6 +18,8 @@ import java.security.MessageDigest;
 import java.sql.*;
 import java.util.*;
 
+import java.nio.file.Path;
+
 /**
  * Intentionally Vulnerable REST Controller
  * DO NOT USE IN PRODUCTION - FOR SECURITY TESTING ONLY
@@ -138,14 +140,18 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Path Traversal (CWE-22)
+    // FIX: Path Traversal (CWE-22) - elegxos oti to arxeio menei mesa sto uploads
     @GetMapping("/files")
     public Map<String, Object> getFile(@RequestParam String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No sanitization of file path
-            String filePath = System.getProperty("user.dir") + "/uploads/" + filename;
-            String content = new String(Files.readAllBytes(Paths.get(filePath)));
+            Path fakelosUploads = Paths.get(System.getProperty("user.dir"), "uploads").toAbsolutePath().normalize();
+            Path zitoumenoArxeio = fakelosUploads.resolve(filename).normalize();
+            if (!zitoumenoArxeio.startsWith(fakelosUploads)) {
+                response.put("error", "Mi egkyro onoma arxeiou");
+                return response;
+            }
+            String content = new String(Files.readAllBytes(zitoumenoArxeio));
             response.put("content", content);
         } catch (IOException e) {
             response.put("error", "File not found");

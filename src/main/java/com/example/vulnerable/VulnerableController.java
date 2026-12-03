@@ -105,13 +105,23 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Command Injection (CWE-78)
+
+       //FIX: Command Injection (CWE-78) - allowlist epitrepomenon entolon 
+        private static final Map<String, List<String>> EPITREPOMENES_ENTOLES = Map.of(
+            "date", List.of("cmd", "/c", "date", "/t"),
+            "whoami", List.of("whoami"));
+
     @GetMapping("/exec")
     public Map<String, Object> executeCommand(@RequestParam String cmd) {
         Map<String, Object> response = new HashMap<>();
+        List<String> entoli = EPITREPOMENES_ENTOLES.get(cmd);
+        if (entoli == null) {
+            response.put("success", false);
+            response.put("error", "Mi epitrepti entoli");
+            return response;
+        }
         try {
-            // Vulnerable: User input directly in shell command
-            Process process = Runtime.getRuntime().exec(cmd);
+            Process process = new ProcessBuilder(entoli).redirectErrorStream(true).start();
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
             StringBuilder output = new StringBuilder();
             String line;

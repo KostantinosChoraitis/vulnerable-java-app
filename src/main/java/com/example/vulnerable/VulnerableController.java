@@ -159,25 +159,29 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Unrestricted File Upload (CWE-434)
+    // FIX: Path Traversal (CWE-22) - elegxos oti to arxeio grafetai mono mesa sto uploads
     @PostMapping("/upload")
     public Map<String, Object> uploadFile(@RequestParam("file") String fileContent,
                                           @RequestParam("filename") String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No file type validation, no size limits
-            String uploadPath = System.getProperty("user.dir") + "/uploads/" + filename;
-            Files.write(Paths.get(uploadPath), fileContent.getBytes());
+            Path fakelosUploads = Paths.get(System.getProperty("user.dir"), "uploads").toAbsolutePath().normalize();
+            Path proorismos = fakelosUploads.resolve(filename).normalize();
+            if (!proorismos.startsWith(fakelosUploads)) {
+                response.put("success", false);
+                response.put("error", "Mi egkyro onoma arxeiou");
+                return response;
+            }
+            Files.write(proorismos, fileContent.getBytes());
 
             response.put("success", true);
-            response.put("filename", filename);
-            response.put("path", uploadPath);
+            response.put("filename", proorismos.getFileName().toString());
         } catch (IOException e) {
             response.put("error", e.getMessage());
         }
         return response;
     }
-
+    
     // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
     @GetMapping("/search")
     public String search(@RequestParam String query) {

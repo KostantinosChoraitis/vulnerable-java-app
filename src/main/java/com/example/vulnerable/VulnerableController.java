@@ -137,8 +137,12 @@ public class VulnerableController {
 
             response.put("success", true);
             response.put("output", output.toString());
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+        } catch (IOException e) {
+            response.put("error", "Sfalma ektelesis entolis");
+        } catch (InterruptedException e) {
+            // FIX: re-interrupt gia na min xathei to aitima diakopis tou thread
+            Thread.currentThread().interrupt();
+            response.put("error", "I ektelesi diakopike");
         }
         return response;
     }

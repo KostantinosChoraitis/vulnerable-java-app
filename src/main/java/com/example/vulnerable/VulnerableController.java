@@ -14,7 +14,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.security.MessageDigest;
 import java.sql.*;
 import java.util.*;
 
@@ -113,8 +112,8 @@ public class VulnerableController {
     }
 
 
-       //FIX: Command Injection (CWE-78) - allowlist epitrepomenon entolon 
-        private static final Map<String, List<String>> EPITREPOMENES_ENTOLES = Map.of(
+       // FIX: Command Injection (CWE-78) - allowlist epitrepomenon entolon
+    private static final Map<String, List<String>> EPITREPOMENES_ENTOLES = Map.of(
             "date", List.of("cmd", "/c", "date", "/t"),
             "whoami", List.of("whoami"));
 

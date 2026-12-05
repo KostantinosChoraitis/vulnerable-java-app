@@ -356,11 +356,15 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Open Redirect (CWE-601)
+    // FIX: Open Redirect (CWE-601) - anakateuthynsi mono se epitrepomenous proorismous
+    private static final Map<String, String> EPITREPOMENOI_PROORISMOI = Map.of(
+            "home", "/api/",
+            "search", "/api/search");
+
     @GetMapping("/redirect")
     public void redirect(@RequestParam String url, HttpServletResponse response) throws IOException {
-        // Vulnerable: No validation of redirect URL
-        response.sendRedirect(url);
+        String proorismos = EPITREPOMENOI_PROORISMOI.getOrDefault(url, "/api/");
+        response.sendRedirect(proorismos);
     }
 
     // VULNERABILITY: Information Disclosure through Error Messages (CWE-209)

@@ -374,16 +374,15 @@ public class VulnerableController {
         response.sendRedirect(proorismos);
     }
 
-    // VULNERABILITY: Information Disclosure through Error Messages (CWE-209)
+    // FIX: Generic exception -> sygkekrimeni SQLException, xoris diarroi stoixeion ston xristi
     @GetMapping("/error-test")
     public Map<String, Object> errorTest() {
         Map<String, Object> response = new HashMap<>();
         try {
-            throw new Exception("Database connection failed: jdbc:mysql://admin:password@localhost:3306/mydb");
-        } catch (Exception e) {
-            // Vulnerable: Exposes sensitive information in error message
-            response.put("error", e.getMessage());
-            response.put("stackTrace", Arrays.toString(e.getStackTrace()));
+            throw new SQLException("Database connection failed");
+        } catch (SQLException e) {
+            LOGGER.error("Sfalma syndesis me ti vasi", e);
+            response.put("error", "Esoteriko sfalma diakomisti");
         }
         return response;
     }

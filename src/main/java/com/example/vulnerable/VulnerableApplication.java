@@ -28,17 +28,19 @@ public class VulnerableApplication {
         SpringApplication.run(VulnerableApplication.class, args);
     }
 
-    // VULNERABILITY: Insecure CORS configuration (CWE-942)
+    // FIX: CORS (CWE-942) - mono sygkekrimena empista origins, methods kai headers
+    private static final String[] EPITREPOMENA_ORIGINS = {"https://app.example.com"};
+
     @Bean
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
-                registry.addMapping("/**")
-                        .allowedOrigins("*")  // Allows any origin
-                        .allowedMethods("*")  // Allows all HTTP methods
-                        .allowedHeaders("*")  // Allows all headers
-                        .allowCredentials(true);  // Dangerous with wildcard origin
+                registry.addMapping("/api/**")
+                        .allowedOrigins(EPITREPOMENA_ORIGINS)
+                        .allowedMethods("GET", "POST")
+                        .allowedHeaders("Content-Type", "Authorization")
+                        .allowCredentials(true);
             }
         };
     }

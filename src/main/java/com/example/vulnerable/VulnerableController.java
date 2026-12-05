@@ -14,9 +14,15 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.security.MessageDigest;
 import java.sql.*;
 import java.util.*;
+
+import java.nio.file.Path;
+import org.springframework.web.util.HtmlUtils;
+import com.fasterxml.jackson.core.type.TypeReference;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -25,6 +31,9 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 public class VulnerableController {
+    
+    // FIX: logger anti gia System.out
+    private static final Logger LOGGER = LoggerFactory.getLogger(VulnerableController.class);
 
     // In-memory user store (simulating database)
     private static final List<Map<String, Object>> users = new ArrayList<>();
@@ -83,10 +92,7 @@ public class VulnerableController {
     public Map<String, Object> login(@RequestBody Map<String, String> credentials) {
         String username = credentials.get("username");
         String password = credentials.get("password");
-
-        // Vulnerable: Direct string concatenation simulating SQL injection
-        String query = "SELECT * FROM users WHERE username = '" + username + "' AND password = '" + password + "'";
-        System.out.println("Query: " + query);  // This would be vulnerable in real SQL
+        LOGGER.debug("Ektelesi erotimatos login");
 
         Map<String, Object> response = new HashMap<>();
         for (Map<String, Object> user : users) {
@@ -105,13 +111,23 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Command Injection (CWE-78)
+
+       // FIX: Command Injection (CWE-78) - allowlist epitrepomenon entolon
+    private static final Map<String, List<String>> EPITREPOMENES_ENTOLES = Map.of(
+            "date", List.of("cmd", "/c", "date", "/t"),
+            "whoami", List.of("whoami"));
+
     @GetMapping("/exec")
     public Map<String, Object> executeCommand(@RequestParam String cmd) {
         Map<String, Object> response = new HashMap<>();
+        List<String> entoli = EPITREPOMENES_ENTOLES.get(cmd);
+        if (entoli == null) {
+            response.put("success", false);
+            response.put("error", "Mi epitrepti entoli");
+            return response;
+        }
         try {
-            // Vulnerable: User input directly in shell command
-            Process process = Runtime.getRuntime().exec(cmd);
+            Process process = new ProcessBuilder(entoli).redirectErrorStream(true).start();
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
             StringBuilder output = new StringBuilder();
             String line;
@@ -122,20 +138,28 @@ public class VulnerableController {
 
             response.put("success", true);
             response.put("output", output.toString());
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+        } catch (IOException e) {
+            response.put("error", "Sfalma ektelesis entolis");
+        } catch (InterruptedException e) {
+            // FIX: re-interrupt gia na min xathei to aitima diakopis tou thread
+            Thread.currentThread().interrupt();
+            response.put("error", "I ektelesi diakopike");
         }
         return response;
     }
 
-    // VULNERABILITY: Path Traversal (CWE-22)
+    // FIX: Path Traversal (CWE-22) - elegxos oti to arxeio menei mesa sto uploads
     @GetMapping("/files")
     public Map<String, Object> getFile(@RequestParam String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No sanitization of file path
-            String filePath = System.getProperty("user.dir") + "/uploads/" + filename;
-            String content = new String(Files.readAllBytes(Paths.get(filePath)));
+            Path fakelosUploads = Paths.get(System.getProperty("user.dir"), "uploads").toAbsolutePath().normalize();
+            Path zitoumenoArxeio = fakelosUploads.resolve(filename).normalize();
+            if (!zitoumenoArxeio.startsWith(fakelosUploads)) {
+                response.put("error", "Mi egkyro onoma arxeiou");
+                return response;
+            }
+            String content = new String(Files.readAllBytes(zitoumenoArxeio));
             response.put("content", content);
         } catch (IOException e) {
             response.put("error", "File not found");
@@ -143,30 +167,34 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Unrestricted File Upload (CWE-434)
+    // FIX: Path Traversal (CWE-22) - elegxos oti to arxeio grafetai mono mesa sto uploads
     @PostMapping("/upload")
     public Map<String, Object> uploadFile(@RequestParam("file") String fileContent,
                                           @RequestParam("filename") String filename) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: No file type validation, no size limits
-            String uploadPath = System.getProperty("user.dir") + "/uploads/" + filename;
-            Files.write(Paths.get(uploadPath), fileContent.getBytes());
+            Path fakelosUploads = Paths.get(System.getProperty("user.dir"), "uploads").toAbsolutePath().normalize();
+            Path proorismos = fakelosUploads.resolve(filename).normalize();
+            if (!proorismos.startsWith(fakelosUploads)) {
+                response.put("success", false);
+                response.put("error", "Mi egkyro onoma arxeiou");
+                return response;
+            }
+            Files.write(proorismos, fileContent.getBytes());
 
             response.put("success", true);
-            response.put("filename", filename);
-            response.put("path", uploadPath);
+            response.put("filename", proorismos.getFileName().toString());
         } catch (IOException e) {
             response.put("error", e.getMessage());
         }
         return response;
     }
 
-    // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
+    // FIX: Reflected XSS (CWE-79) - HTML escaping tis eisodou prin tin emfanisi
     @GetMapping("/search")
     public String search(@RequestParam String query) {
-        // Vulnerable: Reflects user input without sanitization
-        return "<h1>Search Results for: " + query + "</h1>";
+        String asfalesQuery = HtmlUtils.htmlEscape(query);
+        return "<h1>Search Results for: " + asfalesQuery + "</h1>";
     }
 
     // VULNERABILITY: Server-Side Request Forgery (SSRF) (CWE-918)
@@ -211,20 +239,17 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Insecure Deserialization (CWE-502)
+    // FIX: Insecure Deserialization (CWE-502) - JSON se aplo Map anti gia Java serialization
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
     @PostMapping("/deserialize")
     public Map<String, Object> deserialize(@RequestBody byte[] data) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: Deserializing untrusted data
-            ByteArrayInputStream bis = new ByteArrayInputStream(data);
-            ObjectInputStream ois = new ObjectInputStream(bis);
-            Object obj = ois.readObject();
-            ois.close();
-
-            response.put("result", obj.toString());
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+            Map<String, Object> dedomena = JSON_MAPPER.readValue(data, new TypeReference<Map<String, Object>>() {});
+            response.put("result", dedomena.toString());
+        } catch (IOException e) {
+            response.put("error", "Mi egkyra dedomena");
         }
         return response;
     }
@@ -327,56 +352,54 @@ public class VulnerableController {
     public Map<String, Object> getToken() {
         // Vulnerable: Random is not cryptographically secure
         Random random = new Random();
-        String token = "";
+        // FIX: StringBuilder anti gia += se vrogxo
+        StringBuilder token = new StringBuilder();
         for (int i = 0; i < 16; i++) {
-            token += (char) ('a' + random.nextInt(26));
+            token.append((char) ('a' + random.nextInt(26)));
         }
 
         Map<String, Object> response = new HashMap<>();
-        response.put("token", token);
+        response.put("token", token.toString());
         return response;
     }
 
-    // VULNERABILITY: Open Redirect (CWE-601)
+    // FIX: Open Redirect (CWE-601) - anakateuthynsi mono se epitrepomenous proorismous
+    private static final Map<String, String> EPITREPOMENOI_PROORISMOI = Map.of(
+            "home", "/api/",
+            "search", "/api/search");
+
     @GetMapping("/redirect")
     public void redirect(@RequestParam String url, HttpServletResponse response) throws IOException {
-        // Vulnerable: No validation of redirect URL
-        response.sendRedirect(url);
+        String proorismos = EPITREPOMENOI_PROORISMOI.getOrDefault(url, "/api/");
+        response.sendRedirect(proorismos);
     }
 
-    // VULNERABILITY: Information Disclosure through Error Messages (CWE-209)
+    // FIX: Generic exception -> sygkekrimeni SQLException, xoris diarroi stoixeion ston xristi
     @GetMapping("/error-test")
     public Map<String, Object> errorTest() {
         Map<String, Object> response = new HashMap<>();
         try {
-            throw new Exception("Database connection failed: jdbc:mysql://admin:password@localhost:3306/mydb");
-        } catch (Exception e) {
-            // Vulnerable: Exposes sensitive information in error message
-            response.put("error", e.getMessage());
-            response.put("stackTrace", Arrays.toString(e.getStackTrace()));
+            throw new SQLException("Database connection failed");
+        } catch (SQLException e) {
+            LOGGER.error("Sfalma syndesis me ti vasi", e);
+            response.put("error", "Esoteriko sfalma diakomisti");
         }
         return response;
     }
 
-    // VULNERABILITY: Weak Cryptography (CWE-327)
+    // FIX: Weak Hash (CWE-327/CWE-916) - BCrypt me salt anti gia MD5
+    private static final BCryptPasswordEncoder KRYPTOGRAFISI_KODIKON = new BCryptPasswordEncoder();
+
     @PostMapping("/hash")
     public Map<String, Object> hashPassword(@RequestBody Map<String, String> request) {
         Map<String, Object> response = new HashMap<>();
-        try {
-            String password = request.get("password");
-            // Vulnerable: Using weak hash algorithm (MD5)
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                hexString.append(String.format("%02x", b));
-            }
-
-            response.put("hash", hexString.toString());
-            response.put("algorithm", "MD5");
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+        String password = request.get("password");
+        if (password == null || password.isEmpty()) {
+            response.put("error", "Den dothike kodikos");
+            return response;
         }
+        response.put("hash", KRYPTOGRAFISI_KODIKON.encode(password));
+        response.put("algorithm", "BCrypt");
         return response;
     }
 

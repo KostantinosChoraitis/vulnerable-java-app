@@ -20,6 +20,7 @@ import java.util.*;
 
 import java.nio.file.Path;
 import org.springframework.web.util.HtmlUtils;
+import com.fasterxml.jackson.core.type.TypeReference;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -183,7 +184,7 @@ public class VulnerableController {
         return response;
     }
 
-        // FIX: Reflected XSS (CWE-79) - HTML escaping tis eisodou prin tin emfanisi
+    // FIX: Reflected XSS (CWE-79) - HTML escaping tis eisodou prin tin emfanisi
     @GetMapping("/search")
     public String search(@RequestParam String query) {
         String asfalesQuery = HtmlUtils.htmlEscape(query);
@@ -232,20 +233,17 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Insecure Deserialization (CWE-502)
+    // FIX: Insecure Deserialization (CWE-502) - JSON se aplo Map anti gia Java serialization
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
     @PostMapping("/deserialize")
     public Map<String, Object> deserialize(@RequestBody byte[] data) {
         Map<String, Object> response = new HashMap<>();
         try {
-            // Vulnerable: Deserializing untrusted data
-            ByteArrayInputStream bis = new ByteArrayInputStream(data);
-            ObjectInputStream ois = new ObjectInputStream(bis);
-            Object obj = ois.readObject();
-            ois.close();
-
-            response.put("result", obj.toString());
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+            Map<String, Object> dedomena = JSON_MAPPER.readValue(data, new TypeReference<Map<String, Object>>() {});
+            response.put("result", dedomena.toString());
+        } catch (IOException e) {
+            response.put("error", "Mi egkyra dedomena");
         }
         return response;
     }

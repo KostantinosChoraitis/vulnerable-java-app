@@ -22,6 +22,8 @@ import java.nio.file.Path;
 import org.springframework.web.util.HtmlUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -30,6 +32,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 @RestController
 @RequestMapping("/api")
 public class VulnerableController {
+    
+    // FIX: logger anti gia System.out
+    private static final Logger LOGGER = LoggerFactory.getLogger(VulnerableController.class);
 
     // In-memory user store (simulating database)
     private static final List<Map<String, Object>> users = new ArrayList<>();
@@ -88,10 +93,7 @@ public class VulnerableController {
     public Map<String, Object> login(@RequestBody Map<String, String> credentials) {
         String username = credentials.get("username");
         String password = credentials.get("password");
-
-        // Vulnerable: Direct string concatenation simulating SQL injection
-        String query = "SELECT * FROM users WHERE username = '" + username + "' AND password = '" + password + "'";
-        System.out.println("Query: " + query);  // This would be vulnerable in real SQL
+        LOGGER.debug("Ektelesi erotimatos login");
 
         Map<String, Object> response = new HashMap<>();
         for (Map<String, Object> user : users) {

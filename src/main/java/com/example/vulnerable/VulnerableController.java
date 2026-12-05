@@ -19,6 +19,7 @@ import java.sql.*;
 import java.util.*;
 
 import java.nio.file.Path;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -181,12 +182,12 @@ public class VulnerableController {
         }
         return response;
     }
-    
-    // VULNERABILITY: Cross-Site Scripting (XSS) (CWE-79)
+
+        // FIX: Reflected XSS (CWE-79) - HTML escaping tis eisodou prin tin emfanisi
     @GetMapping("/search")
     public String search(@RequestParam String query) {
-        // Vulnerable: Reflects user input without sanitization
-        return "<h1>Search Results for: " + query + "</h1>";
+        String asfalesQuery = HtmlUtils.htmlEscape(query);
+        return "<h1>Search Results for: " + asfalesQuery + "</h1>";
     }
 
     // VULNERABILITY: Server-Side Request Forgery (SSRF) (CWE-918)

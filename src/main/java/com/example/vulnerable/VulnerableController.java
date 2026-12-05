@@ -21,6 +21,7 @@ import java.util.*;
 import java.nio.file.Path;
 import org.springframework.web.util.HtmlUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * Intentionally Vulnerable REST Controller
@@ -381,25 +382,19 @@ public class VulnerableController {
         return response;
     }
 
-    // VULNERABILITY: Weak Cryptography (CWE-327)
+    // FIX: Weak Hash (CWE-327/CWE-916) - BCrypt me salt anti gia MD5
+    private static final BCryptPasswordEncoder KRYPTOGRAFISI_KODIKON = new BCryptPasswordEncoder();
+
     @PostMapping("/hash")
     public Map<String, Object> hashPassword(@RequestBody Map<String, String> request) {
         Map<String, Object> response = new HashMap<>();
-        try {
-            String password = request.get("password");
-            // Vulnerable: Using weak hash algorithm (MD5)
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                hexString.append(String.format("%02x", b));
-            }
-
-            response.put("hash", hexString.toString());
-            response.put("algorithm", "MD5");
-        } catch (Exception e) {
-            response.put("error", e.getMessage());
+        String password = request.get("password");
+        if (password == null || password.isEmpty()) {
+            response.put("error", "Den dothike kodikos");
+            return response;
         }
+        response.put("hash", KRYPTOGRAFISI_KODIKON.encode(password));
+        response.put("algorithm", "BCrypt");
         return response;
     }
 
